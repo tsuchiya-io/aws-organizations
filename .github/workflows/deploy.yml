@@ -1,0 +1,70 @@
+# .github/workflows/deploy.yml
+
+name: 'Terraform AWS Organizations Deployment'
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - '*.tf'
+      - '*.yaml'
+      - 'policies/**'
+
+# env:
+  # AWS認証情報の設定
+  # AWS_REGION: ap-northeast-1
+  # S3バックエンドのバケット名 (ご自身の環境に合わせて変更してください)
+  # TF_BACKEND_BUCKET: my-org-tf-state-bucket
+  # TerraformがAssumeするIAMロールのARN (ご自身の環境に合わせて変更してください)
+  # TF_ASSUME_ROLE_ARN: arn:aws:iam::992382614281:role/GithubActionsRoleForOrganizations
+
+jobs:
+  terraform_plan_and_apply:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write # OIDC 認証用
+      contents: read
+    
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      # --- AWS 認証 ---
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.TF_ASSUME_ROLE_ARN }}  # 適切なIAMロールARNに置き換える
+          aws-region: ${{ vars.AWS_REGION }}
+
+      # --- Terraform 環境設定 ---
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.6.0 # 適切なバージョンを指定
+
+      - name: Terraform Init (Backend Setup)
+        id: init
+        run: terraform init # -backend-config="bucket=${{ vars.TF_BACKEND_BUCKET }}" #todo : S3バケットをどこに用意するか要検討 
+
+      # =========================================================
+      # ステージ 1: OUの作成とIDの確定 (SCP依存関係なし)
+      # =========================================================
+      - name: Terraform Plan (OU-only)
+        # OU作成モジュールのみをターゲット指定し、SCPアタッチメントの計算をスキップ
+        run: terraform plan -target=module.ou_level1 -target=module.ou_level2 -target=module.ou_level3 -target=module.ou_level4 -target=module.ou_level5 -out=tfplan-ou
+
+      - name: Terraform Apply (OU-only)
+        # OUリソースを先に作成し、OU IDを確定させる
+        run: terraform apply tfplan-ou
+
+      # =========================================================
+      # ステージ 2: SCPの作成とアタッチメントの作成
+      # =========================================================
+      - name: Terraform Plan (Full)
+        # 全リソースを対象にPlanを実行 (OU IDが既知になったため成功する)
+        run: terraform plan -out=tfplan-full
+
+      - name: Terraform Apply (Full)
+        # SCPポリシーとアタッチメントを作成する
+        run: terraform apply tfplan-full

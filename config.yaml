@@ -1,0 +1,29 @@
+ou-tree:
+  - name: Root
+    scp: 
+      - restrict-regions
+    children:
+      - name: Security
+        children:
+          - name: Prod
+          - name: SDLC
+            scp: 
+              - deny-all
+      - name: Infrastructure
+        children:
+          - name: Prod
+          - name: SDLC
+      - name: Workloads
+        children:
+          - name: Prod
+          - name: SDLC
+      - name: Sandbox
+      - name: Suspended
+        scp:
+          - deny-all
+
+scp:
+  - name: restrict-regions
+    filepath: policies/restrict-regions.json
+  - name: deny-all
+    filepath: policies/deny-all.json
