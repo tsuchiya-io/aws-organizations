@@ -27,7 +27,8 @@ https://registry.terraform.io/modules/boldlink/scp/aws/latest
 5. Github Actionsを実行
 
 ## OUの構成について
-<img width="4391" height="2375" alt="ous" src="https://github.com/user-attachments/assets/d8044754-74f0-4d9b-8e5e-af5f83d0999e" />
+<img width="4391" height="2375" alt="ous" src="https://github.com/user-attachments/assets/96750450-dd5c-4dac-8137-fd4214092c15" />
+
 参考: https://dev.classmethod.jp/articles/aws-organizations-best-practice/
 
 ## 残タスク
