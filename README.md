@@ -1,4 +1,4 @@
-# aws-orgs-foundation
+# aws-organizations
 
 ## やりたいこと
 ~~Mermaidで書いた構成図をそのままTFに変換してデプロイしたい。設計資料がリソースになるようにしたい。~~  
